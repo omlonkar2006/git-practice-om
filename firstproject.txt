@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KisanRent - Maharashtra & Punjab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+  <!-- Navbar -->
+  <header class="bg-green-700 text-white p-4 flex justify-between items-center">
+    <h1 class="text-2xl font-bold">🌾 KisanRent</h1>
+    <nav>
+      <a href="#postAdForm" onclick="openPostAdForm()" class="px-3 hover:underline">Post Ad</a>
+      <a href="#adsContainer" class="px-3 hover:underline">Browse Ads</a>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="text-center py-12 bg-green-50">
+    <h2 class="text-3xl md:text-4xl font-bold text-green-700">Rent & Share Farm Tools in Maharashtra & Punjab</h2>
+    <p class="mt-3 text-gray-700 text-lg">Farmers can post ads for machinery & tools, and others can easily rent them by contacting directly.</p>
+    
+    <!-- Big Post Ad Button -->
+    <div class="mt-6">
+      <button onclick="openPostAdForm()" class="bg-green-700 text-white px-8 py-4 text-xl rounded-lg shadow-lg hover:bg-green-800">
+        + Post Your Ad
+      </button>
+    </div>
+  </section>
+
+  <!-- Filter Section -->
+  <section class="p-6 bg-white shadow-md flex flex-wrap gap-4 justify-center">
+    <select id="filterState" class="border p-2 rounded">
+      <option value="">Filter by State</option>
+      <option value="Maharashtra">Maharashtra</option>
+      <option value="Punjab">Punjab</option>
+    </select>
+    <input type="text" id="filterDistrict" placeholder="Search District" class="border p-2 rounded">
+    <button onclick="applyFilters()" class="bg-green-700 text-white px-4 py-2 rounded">Apply</button>
+    <button onclick="resetFilters()" class="bg-gray-300 px-4 py-2 rounded">Reset</button>
+  </section>
+
+  <!-- Ad Posting Form (Popup) -->
+  <section id="postAdForm" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-96">
+      <h2 class="text-lg font-bold mb-4">Post Your Ad</h2>
+      <form id="adForm" class="space-y-3">
+        <input type="text" id="title" placeholder="Tool/Machinery Name" class="w-full border p-2 rounded" required>
+        <textarea id="description" placeholder="Description" class="w-full border p-2 rounded" required></textarea>
+        <input type="number" id="price" placeholder="Rent Price (per day)" class="w-full border p-2 rounded" required>
+        
+        <!-- State Select -->
+        <select id="state" class="w-full border p-2 rounded" required>
+          <option value="">Select State</option>
+          <option value="Maharashtra">Maharashtra</option>
+          <option value="Punjab">Punjab</option>
+        </select>
+
+        <!-- District -->
+        <input type="text" id="district" placeholder="District" class="w-full border p-2 rounded" required>
+
+        <!-- Contact -->
+        <input type="tel" id="contact" placeholder="Contact Number" class="w-full border p-2 rounded" required>
+
+        <!-- Image -->
+        <input type="file" id="image" accept="image/*" class="w-full border p-2 rounded" required>
+
+        <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded w-full">Submit</button>
+        <button type="button" onclick="closePostAdForm()" class="mt-2 w-full bg-gray-300 px-4 py-2 rounded">Cancel</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Ads Section -->
+  <main id="adsContainer" class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Ads will appear here dynamically -->
+  </main>
+
+  <script>
+    const adsContainer = document.getElementById("adsContainer");
+    const adForm = document.getElementById("adForm");
+
+    // Load ads from localStorage on page load
+    window.onload = function() {
+      const savedAds = JSON.parse(localStorage.getItem("farmAds")) || [];
+      savedAds.forEach(ad => renderAd(ad));
+    };
+
+    function openPostAdForm() {
+      document.getElementById("postAdForm").classList.remove("hidden");
+    }
+
+    function closePostAdForm() {
+      document.getElementById("postAdForm").classList.add("hidden");
+    }
+
+    adForm.addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      const title = document.getElementById("title").value;
+      const description = document.getElementById("description").value;
+      const price = document.getElementById("price").value;
+      const state = document.getElementById("state").value;
+      const district = document.getElementById("district").value;
+      const contact = document.getElementById("contact").value;
+      const imageFile = document.getElementById("image").files[0];
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        const adData = { title, description, price, state, district, contact, image: e.target.result };
+
+        // Save to localStorage
+        const savedAds = JSON.parse(localStorage.getItem("farmAds")) || [];
+        savedAds.push(adData);
+        localStorage.setItem("farmAds", JSON.stringify(savedAds));
+
+        renderAd(adData);
+      };
+
+      if (imageFile) {
+        reader.readAsDataURL(imageFile);
+      }
+
+      adForm.reset();
+      closePostAdForm();
+    });
+
+    function renderAd(ad) {
+      const card = document.createElement("div");
+      card.className = "bg-white shadow-lg rounded-lg p-4";
+      card.innerHTML = `
+        <img src="${ad.image}" alt="${ad.title}" class="w-full h-40 object-cover rounded">
+        <h3 class="text-lg font-bold mt-2">${ad.title}</h3>
+        <p class="text-gray-600">${ad.description}</p>
+        <p class="text-green-700 font-semibold mt-2">₹${ad.price}/day</p>
+        <p class="text-sm text-gray-500">📍 ${ad.district}, ${ad.state}</p>
+        <a href="https://wa.me/91${ad.contact}" target="_blank" class="mt-2 block w-full text-center bg-green-700 text-white px-4 py-2 rounded">
+          📞 Contact Farmer
+        </a>
+      `;
+      adsContainer.appendChild(card);
+    }
+
+    // Filter functionality
+    function applyFilters() {
+      const filterState = document.getElementById("filterState").value.toLowerCase();
+      const filterDistrict = document.getElementById("filterDistrict").value.toLowerCase();
+
+      adsContainer.innerHTML = ""; // Clear current ads
+      const savedAds = JSON.parse(localStorage.getItem("farmAds")) || [];
+      const filteredAds = savedAds.filter(ad => {
+        return (!filterState || ad.state.toLowerCase() === filterState) &&
+               (!filterDistrict || ad.district.toLowerCase().includes(filterDistrict));
+      });
+
+      filteredAds.forEach(ad => renderAd(ad));
+    }
+
+    function resetFilters() {
+      document.getElementById("filterState").value = "";
+      document.getElementById("filterDistrict").value = "";
+      adsContainer.innerHTML = "";
+      const savedAds = JSON.parse(localStorage.getItem("farmAds")) || [];
+      savedAds.forEach(ad => renderAd(ad));
+    }
+  </script>
+</body>
+</html>
